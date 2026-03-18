@@ -22,6 +22,8 @@
       "redis:start": "redis-server --daemonize yes",
       "redis:stop": "redis-cli shutdown",
       "redis:cli": "redis-cli",
+      "check": "pnpm check",
+      "up": "docker compose up -d && redis-server --daemonize yes 2>/dev/null; echo 'Waiting for services...' && sleep 3 && pnpm check",
       "docker:up": "docker compose up -d",
       "docker:down": "docker compose down"
     }

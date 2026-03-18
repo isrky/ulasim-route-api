@@ -109,6 +109,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error('Fatal error during startup:', err);
+  console.error('\n\x1b[31m━━━ STARTUP HATASI ━━━\x1b[0m\n');
+  console.error(err instanceof Error ? err.message : String(err));
+  console.error('\n\x1b[33m→ "pnpm check" ile servislerin durumunu kontrol et.\x1b[0m\n');
   process.exit(1);
 });
