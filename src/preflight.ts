@@ -2,41 +2,25 @@ import { loadConfig } from './config/index.js';
 
 const config = loadConfig();
 
-const CHECKS = [
-  {
-    name: 'PostgreSQL',
-    check: checkPostgres,
-    required: true,
-    hint: 'docker compose up -d postgres',
-  },
-  {
-    name: 'Redis',
-    check: checkRedis,
-    required: true,
-    hint: 'devbox run redis:start',
-  },
-  {
-    name: 'GraphHopper',
-    check: checkGraphHopper,
-    required: false,
-    hint: 'docker compose up -d graphhopper (opsiyonel, Haversine fallback kullanilir)',
-  },
-];
+interface CheckResult {
+  ok: boolean;
+  detail: string;
+}
 
-async function checkPostgres(): Promise<string | null> {
+async function checkPostgres(): Promise<CheckResult> {
   try {
     const postgres = (await import('postgres')).default;
     const sql = postgres(config.DATABASE_URL, { connect_timeout: 5 });
     const [row] = await sql`SELECT version()`;
     const version = (row?.version as string)?.split(' ').slice(0, 2).join(' ') ?? 'unknown';
     await sql.end();
-    return version;
+    return { ok: true, detail: version };
   } catch (err) {
-    return null;
+    return { ok: false, detail: String(err).split('\n')[0] ?? String(err) };
   }
 }
 
-async function checkRedis(): Promise<string | null> {
+async function checkRedis(): Promise<CheckResult> {
   try {
     const { Redis } = await import('ioredis');
     const redis = new Redis({
@@ -52,23 +36,46 @@ async function checkRedis(): Promise<string | null> {
     const info = await redis.info('server');
     const versionMatch = info.match(/redis_version:(\S+)/);
     await redis.quit();
-    return versionMatch ? `Redis ${versionMatch[1]}` : 'connected';
-  } catch {
-    return null;
+    return { ok: true, detail: versionMatch ? `Redis ${versionMatch[1]}` : 'connected' };
+  } catch (err) {
+    return { ok: false, detail: String(err).split('\n')[0] ?? String(err) };
   }
 }
 
-async function checkGraphHopper(): Promise<string | null> {
+async function checkGraphHopper(): Promise<CheckResult> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${config.GRAPHHOPPER_URL}/health`, { signal: controller.signal });
     clearTimeout(timer);
-    return res.ok ? 'healthy' : `HTTP ${res.status}`;
-  } catch {
-    return null;
+    return res.ok
+      ? { ok: true, detail: 'healthy' }
+      : { ok: false, detail: `HTTP ${res.status}` };
+  } catch (err) {
+    return { ok: false, detail: String(err).split('\n')[0] ?? String(err) };
   }
 }
+
+const CHECKS = [
+  {
+    name: 'PostgreSQL',
+    check: checkPostgres,
+    required: true,
+    hint: 'docker compose up -d postgres && docker compose logs postgres',
+  },
+  {
+    name: 'Redis',
+    check: checkRedis,
+    required: true,
+    hint: 'devbox run redis:start',
+  },
+  {
+    name: 'GraphHopper',
+    check: checkGraphHopper,
+    required: false,
+    hint: 'docker compose up -d graphhopper (opsiyonel, Haversine fallback kullanilir)',
+  },
+];
 
 async function main(): Promise<void> {
   console.log('\n  Denizli Ulasim API - Preflight Check\n');
@@ -83,10 +90,11 @@ async function main(): Promise<void> {
     process.stdout.write(`  ${required ? '●' : '○'} ${name.padEnd(14)} ... `);
     const result = await check();
 
-    if (result) {
-      console.log(`\x1b[32mOK\x1b[0m  (${result})`);
+    if (result.ok) {
+      console.log(`\x1b[32mOK\x1b[0m  (${result.detail})`);
     } else if (required) {
       console.log(`\x1b[31mFAIL\x1b[0m`);
+      console.log(`    \x1b[2mHata: ${result.detail}\x1b[0m`);
       console.log(`    \x1b[33m→ ${hint}\x1b[0m`);
       allOk = false;
     } else {

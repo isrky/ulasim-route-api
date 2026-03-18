@@ -23,7 +23,7 @@
       "redis:stop": "redis-cli shutdown",
       "redis:cli": "redis-cli",
       "check": "pnpm check",
-      "up": "docker compose up -d && redis-server --daemonize yes 2>/dev/null; echo 'Waiting for services...' && sleep 3 && pnpm check",
+      "up": "docker compose up -d && redis-server --daemonize yes 2>/dev/null; echo 'Waiting for PostgreSQL...' && until docker compose exec -T postgres pg_isready -h localhost -U denizli -d denizli_ulasim 2>/dev/null; do sleep 2; done && pnpm check",
       "docker:up": "docker compose up -d",
       "docker:down": "docker compose down"
     }
