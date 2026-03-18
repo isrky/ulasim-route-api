@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: denizli_ulasim
+      POSTGRES_USER: denizli
+      POSTGRES_PASSWORD: denizli_dev
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U denizli -d denizli_ulasim"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  graphhopper:
+    image: israelhikingmap/graphhopper:latest
+    ports:
+      - "8989:8989"
+    volumes:
+      - ghdata:/data
+    environment:
+      JAVA_OPTS: "-Xmx512m -Xms256m"
+    command: --url https://download.geofabrik.de/europe/turkey-latest.osm.pbf --profiles foot
+
+volumes:
+  pgdata:
+  ghdata:

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.13.1/.schema/devbox.schema.json",
+  "packages": [
+    "nodejs@22",
+    "pnpm@9",
+    "redis@7",
+    "postgresql@16"
+  ],
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "shell": {
+    "init_hook": [
+      "echo 'Denizli Ulasim API - Development Environment'",
+      "echo 'Node.js:' $(node --version)",
+      "echo 'pnpm:' $(pnpm --version)"
+    ],
+    "scripts": {
+      "dev": "pnpm dev",
+      "build": "pnpm build",
+      "start": "pnpm start",
+      "redis:start": "redis-server --daemonize yes",
+      "redis:stop": "redis-cli shutdown",
+      "redis:cli": "redis-cli",
+      "docker:up": "docker compose up -d",
+      "docker:down": "docker compose down"
+    }
+  }
+}

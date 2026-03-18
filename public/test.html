@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Denizli Ulasim API Test</title>
+</head>
+<body>
+  <h1>Denizli Ulasim API Test</h1>
+
+  <fieldset>
+    <legend>Sistem Durumu</legend>
+    <button id="btnHealth">Health Check</button>
+    <pre id="healthResult"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>Durak Bazli Rota Hesapla</legend>
+    <p>
+      <label>Binis Duragi: <input id="stFromInput" type="text" placeholder="Durak adi yazin..." list="stFromList"></label>
+      <datalist id="stFromList"></datalist>
+      <small id="stFromInfo"></small>
+    </p>
+    <p>
+      <label>Inis Duragi: <input id="stToInput" type="text" placeholder="Durak adi yazin..." list="stToList"></label>
+      <datalist id="stToList"></datalist>
+      <small id="stToInfo"></small>
+    </p>
+    <p>
+      <label>Max Aktarma: <input id="stMaxTransfers" type="number" value="2"></label>
+      <label>Max Yurume (m): <input id="stMaxWalk" type="number" value="500"></label>
+    </p>
+    <button id="btnStRoute">Rota Bul</button>
+    <div id="stRouteResult"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Koordinat Bazli Rota Hesapla</legend>
+    <label>Baslangic Lat: <input id="origLat" type="number" step="0.0001" value="37.784"></label>
+    <label>Baslangic Lng: <input id="origLng" type="number" step="0.0001" value="29.084"></label>
+    <br>
+    <label>Hedef Lat: <input id="destLat" type="number" step="0.0001" value="37.743"></label>
+    <label>Hedef Lng: <input id="destLng" type="number" step="0.0001" value="29.098"></label>
+    <br>
+    <label>Max Aktarma: <input id="maxTransfers" type="number" value="2"></label>
+    <label>Max Yurume (m): <input id="maxWalk" type="number" value="500"></label>
+    <br>
+    <button id="btnRoute">Rota Bul</button>
+    <div id="routeResult"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Yakin Duraklar</legend>
+    <label>Lat: <input id="nearbyLat" type="number" step="0.0001" value="37.784"></label>
+    <label>Lng: <input id="nearbyLng" type="number" step="0.0001" value="29.084"></label>
+    <label>Radius (m): <input id="nearbyRadius" type="number" value="300"></label>
+    <button id="btnNearby">Ara</button>
+    <pre id="nearbyResult"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>Canli Otobus</legend>
+    <label>Hat Kodu: <input id="lineCode" type="text" value="320"></label>
+    <button id="btnLive">Goster</button>
+    <pre id="liveResult"></pre>
+  </fieldset>
+
+  <script>
+    const API = window.location.origin;
+    let allStations = [];
+    let stationsByName = {};
+
+    async function apiCall(method, path, body) {
+      const opts = { method, headers: {} };
+      if (body) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(API + path, opts);
+      return res.json();
+    }
+
+    function pretty(obj) {
+      return JSON.stringify(obj, null, 2);
+    }
+
+    function formatSec(s) {
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      if (m === 0) return sec + ' sn';
+      return m + ' dk ' + (sec > 0 ? sec + ' sn' : '');
+    }
+
+    function renderJourneys(data, container, origin, destination) {
+      if (!data.journeys || data.journeys.length === 0) {
+        container.innerHTML = '<p><b>Rota bulunamadi.</b></p>';
+        return;
+      }
+
+      let html = '';
+      data.journeys.forEach((j, i) => {
+        html += `<h3>Alternatif ${i + 1}</h3>`;
+        html += `<p>Toplam: <b>${formatSec(j.totalDurationSeconds)}</b> | `;
+        html += `Aktarma: <b>${j.transferCount}</b> | `;
+        html += `Yurume: <b>${j.totalWalkingMeters} m</b> | `;
+        html += `${j.departureTime} &rarr; ${j.arrivalTime}</p>`;
+        html += '<ol>';
+        j.legs.forEach(leg => {
+          if (leg.type === 'walk') {
+            html += `<li>Yuru ${leg.distanceMeters || '?'} m (${formatSec(leg.durationSeconds)}) &mdash; `;
+            html += `${leg.from.stationName} &rarr; ${leg.to.stationName}</li>`;
+          } else {
+            html += `<li><b>${leg.lineCode}</b> ${leg.lineName || ''} &mdash; `;
+            html += `${leg.from.stationName} &rarr; ${leg.to.stationName} `;
+            html += `(${leg.stopCount || '?'} durak, ${formatSec(leg.durationSeconds)})`;
+            if (leg.liveInfo && leg.liveInfo.nextBus) {
+              const nb = leg.liveInfo.nextBus;
+              html += ` <b>[${nb.isScheduled ? 'Planlanan' : 'Yaklasan'}: ${formatSec(nb.estimatedArrivalSeconds)}]</b>`;
+            }
+            html += '</li>';
+          }
+        });
+        html += '</ol>';
+
+        if (j.transferAlternatives && j.transferAlternatives.length > 0) {
+          html += '<details><summary>Aktarma alternatifleri</summary>';
+          j.transferAlternatives.forEach(ta => {
+            html += `<p><b>${ta.transferStopName}</b>'de ${ta.originalLine} yerine:</p><ul>`;
+            (ta.alternatives || []).forEach(alt => {
+              const codes = (alt.lineCodes || [alt.lineCode]).join(', ');
+              const dist = alt.distanceToTargetMeters > 0 ? ` (${alt.distanceToTargetMeters}m)` : '';
+              html += `<li><b>${codes}</b> ile bin, <b>${alt.alightAt}</b>'da in${dist}</li>`;
+            });
+            html += '</ul>';
+          });
+          html += '</details>';
+        }
+      });
+
+      container.innerHTML = html;
+    }
+
+    async function loadStations() {
+      const data = await apiCall('GET', '/api/stations/all');
+      if (!data.stations) return;
+      allStations = data.stations;
+
+      stationsByName = {};
+      for (const s of allStations) {
+        const key = s.stationName;
+        if (!stationsByName[key]) stationsByName[key] = [];
+        stationsByName[key].push(s);
+      }
+
+      populateDatalist('stFromList', Object.keys(stationsByName));
+      populateDatalist('stToList', Object.keys(stationsByName));
+    }
+
+    function populateDatalist(id, names) {
+      const dl = document.getElementById(id);
+      dl.innerHTML = '';
+      const sorted = [...names].sort();
+      for (const name of sorted) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        dl.appendChild(opt);
+      }
+    }
+
+    function turkishUpper(s) {
+      return s.replace(/i/g, 'İ').replace(/ı/g, 'I').toUpperCase();
+    }
+
+    function resolveStation(inputId, infoId) {
+      const name = document.getElementById(inputId).value.trim();
+      const info = document.getElementById(infoId);
+      if (!name) { info.textContent = ''; return null; }
+
+      const exact = stationsByName[name];
+      if (exact && exact.length > 0) {
+        const s = exact[0];
+        const routes = s.routes ? s.routes.slice(0, 8).join(', ') : '';
+        info.textContent = `ID: ${s.stationId} | ${routes}`;
+        return s;
+      }
+
+      const upper = turkishUpper(name);
+      for (const [key, stops] of Object.entries(stationsByName)) {
+        if (turkishUpper(key) === upper) {
+          const s = stops[0];
+          document.getElementById(inputId).value = key;
+          const routes = s.routes ? s.routes.slice(0, 8).join(', ') : '';
+          info.textContent = `ID: ${s.stationId} | ${routes}`;
+          return s;
+        }
+      }
+
+      info.textContent = '';
+      return null;
+    }
+
+    document.getElementById('stFromInput').addEventListener('change', () => resolveStation('stFromInput', 'stFromInfo'));
+    document.getElementById('stToInput').addEventListener('change', () => resolveStation('stToInput', 'stToInfo'));
+
+    document.getElementById('btnStRoute').onclick = async () => {
+      const from = resolveStation('stFromInput', 'stFromInfo');
+      const to = resolveStation('stToInput', 'stToInfo');
+      if (!from || !to) {
+        document.getElementById('stRouteResult').innerHTML = '<p><b>Binis ve inis duraklarini secin.</b></p>';
+        return;
+      }
+
+      const body = {
+        origin: { lat: from.lat, lng: from.lng },
+        destination: { lat: to.lat, lng: to.lng },
+        maxTransfers: parseInt(document.getElementById('stMaxTransfers').value),
+        maxWalkingDistance: parseInt(document.getElementById('stMaxWalk').value),
+      };
+
+      document.getElementById('stRouteResult').innerHTML = '<p>Hesaplaniyor...</p>';
+      try {
+        const data = await apiCall('POST', '/api/route', body);
+        if (data.error) {
+          document.getElementById('stRouteResult').innerHTML = `<p><b>Hata: ${data.message || data.error}</b></p>`;
+        } else {
+          renderJourneys(data, document.getElementById('stRouteResult'));
+        }
+      } catch (err) {
+        document.getElementById('stRouteResult').innerHTML = `<p><b>Istek hatasi: ${err.message || err}</b></p>`;
+      }
+    };
+
+    // --- Health ---
+    document.getElementById('btnHealth').onclick = async () => {
+      const data = await apiCall('GET', '/api/health');
+      document.getElementById('healthResult').textContent = pretty(data);
+    };
+
+    // --- Nearby ---
+    document.getElementById('btnNearby').onclick = async () => {
+      const lat = document.getElementById('nearbyLat').value;
+      const lng = document.getElementById('nearbyLng').value;
+      const r = document.getElementById('nearbyRadius').value;
+      const data = await apiCall('GET', `/api/stations/nearby?lat=${lat}&lng=${lng}&radius=${r}`);
+      document.getElementById('nearbyResult').textContent = pretty(data);
+    };
+
+    // --- Coordinate route ---
+    document.getElementById('btnRoute').onclick = async () => {
+      const body = {
+        origin: {
+          lat: parseFloat(document.getElementById('origLat').value),
+          lng: parseFloat(document.getElementById('origLng').value),
+        },
+        destination: {
+          lat: parseFloat(document.getElementById('destLat').value),
+          lng: parseFloat(document.getElementById('destLng').value),
+        },
+        maxTransfers: parseInt(document.getElementById('maxTransfers').value),
+        maxWalkingDistance: parseInt(document.getElementById('maxWalk').value),
+      };
+
+      document.getElementById('routeResult').innerHTML = '<p>Hesaplaniyor...</p>';
+      try {
+        const data = await apiCall('POST', '/api/route', body);
+        if (data.error) {
+          document.getElementById('routeResult').innerHTML = `<p><b>Hata: ${data.message || data.error}</b></p>`;
+        } else {
+          renderJourneys(data, document.getElementById('routeResult'));
+        }
+      } catch (err) {
+        document.getElementById('routeResult').innerHTML = `<p><b>Istek hatasi: ${err.message || err}</b></p>`;
+      }
+    };
+
+    // --- Live ---
+    document.getElementById('btnLive').onclick = async () => {
+      const code = document.getElementById('lineCode').value;
+      const data = await apiCall('GET', `/api/live/${code}`);
+      document.getElementById('liveResult').textContent = pretty(data);
+    };
+
+    // Init
+    document.getElementById('btnHealth').click();
+    loadStations();
+  </script>
+</body>
+</html>
