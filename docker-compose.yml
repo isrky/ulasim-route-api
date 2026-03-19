@@ -27,7 +27,7 @@ services:
       - ghdata:/data
     environment:
       JAVA_OPTS: "-Xmx512m -Xms256m"
-    command: --url https://download.geofabrik.de/europe/turkey-latest.osm.pbf --profiles foot
+    command: --url https://download.geofabrik.de/europe/turkey-latest.osm.pbf
 
 volumes:
   pgdata:
