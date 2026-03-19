@@ -1,17 +1,7 @@
 # Denizli Ulasim API
 
-**Base URL**: `http://localhost:3100`
-**Swagger UI**: `http://localhost:3100/docs`
-
----
-
-## Mimari
-
-Hibrit veri katmani:
-
-- **PostgreSQL + PostGIS**: Kalici veriler (duraklar, hatlar, hat duraklari, cizelge, ogrenilen seyahat sureleri, meta)
-- **Redis**: Kisa omurlu cache (canli otobus konumlari, durak varis bilgileri -- TTL 30-60s)
-- **GraphHopper**: Gercek yurume mesafesi/suresi hesaplama (opsiyonel, yoksa Haversine fallback)
+**Production URL**: `https://ulasimapi.isrky.dev`
+**Swagger UI**: `https://ulasimapi.isrky.dev/docs`
 
 ---
 
@@ -413,26 +403,3 @@ Denizli merkez civarinda beklenen degerler: `lat` ~37.7-37.8, `lng` ~29.0-29.2
 - 9xx: `"910"`, `"930"` -- Gece hatlari (rotalamadan haric)
 - 5'e bolunmeyen: `"111"`, `"141"` -- Takviye hatlari (rotalamadan haric)
 
----
-
-## Altyapi
-
-### Gereksinimler
-
-| Servis | Zorunlu | Aciklama |
-|--------|---------|----------|
-| PostgreSQL + PostGIS | evet | Kalici veri deposu (`docker compose up -d postgres`) |
-| Redis | evet | Kisa omurlu cache (`devbox run redis:start`) |
-| GraphHopper | hayir | Gercek yurume mesafesi, yoksa Haversine fallback (`docker compose up -d graphhopper`) |
-
-### Ortam Degiskenleri
-
-| Degisken | Varsayilan | Aciklama |
-|----------|------------|----------|
-| `DATABASE_URL` | `postgres://denizli:denizli_dev@localhost:5432/denizli_ulasim` | PostgreSQL baglanti stringi |
-| `REDIS_HOST` | `127.0.0.1` | Redis sunucusu |
-| `GRAPHHOPPER_URL` | `http://localhost:8989` | GraphHopper API adresi |
-| `DEFAULT_HEADWAY_S` | `900` | Cizelge verisi olmayan hatlar icin varsayilan sefer araligi (saniye) |
-| `SYNC_LIVE_INTERVAL_MS` | `30000` | Canli veri guncelleme araligi |
-| `SYNC_SCHEDULE_INTERVAL_MS` | `600000` | Cizelge veri toplama araligi |
-| `SCHEDULE_RETENTION_DAYS` | `7` | Cizelge verisi saklama suresi (gun) |

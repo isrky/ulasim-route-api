@@ -13,7 +13,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h localhost -U denizli -d denizli_ulasim"]
+      test: [ "CMD-SHELL", "pg_isready -h localhost -U denizli -d denizli_ulasim" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -26,7 +26,7 @@ services:
     volumes:
       - ghdata:/data
     environment:
-      JAVA_OPTS: "-Xmx512m -Xms256m"
+      JAVA_OPTS: "-Xmx8192m -Xms4096m"
     command: --url https://download.geofabrik.de/europe/turkey-latest.osm.pbf
 
 volumes:
