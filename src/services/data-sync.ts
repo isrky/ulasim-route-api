@@ -139,10 +139,15 @@ export class DataSyncService {
 
       for (const result of results) {
         if (result.status === 'fulfilled') {
-          routeStationsMap.set(result.value.lineCode, result.value.data);
+          const { lineCode, data } = result.value;
+          if (!data || !data.stations) {
+            log.warn({ lineCode }, 'Route stations response was null/empty, skipping');
+            continue;
+          }
+          routeStationsMap.set(lineCode, data);
           await this.db.upsertRouteStations(
-            result.value.lineCode,
-            result.value.data.stations.map((s) => ({
+            lineCode,
+            data.stations.map((s) => ({
               stationId: s.stationId,
               sequence: s.sequence,
               lat: parseFloat(s.latitude),
