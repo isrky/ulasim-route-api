@@ -27,7 +27,7 @@ services:
       - ghdata:/data
       - ./graphhopper-config.yml:/data/graphhopper-config.yml
     environment:
-      JAVA_OPTS: "-Xmx8192m -Xms4096m"
+      JAVA_OPTS: "-Xmx2048m -Xms512m"
     command: --url https://download.geofabrik.de/europe/turkey-latest.osm.pbf --config /data/graphhopper-config.yml
 
 volumes:

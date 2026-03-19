@@ -3,14 +3,12 @@ graphhopper:
 
   graph.location: /data/graph-cache
 
+  # Limit import to Denizli metropolitan area only
+  datareader.bounding_box: 37.65,28.90,37.85,29.20
+
   profiles:
     - name: foot
-      vehicle: foot
-      weighting: fastest
-
     - name: car
-      vehicle: car
-      weighting: fastest
 
   profiles_ch:
     - profile: foot
