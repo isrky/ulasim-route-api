@@ -1,0 +1,29 @@
+graphhopper:
+  datareader.file: /data/turkey-latest.osm.pbf
+
+  graph.location: /data/graph-cache
+
+  profiles:
+    - name: foot
+      vehicle: foot
+      weighting: fastest
+
+    - name: car
+      vehicle: car
+      weighting: fastest
+
+  profiles_ch:
+    - profile: foot
+    - profile: car
+
+  import.osm.ignored_highways: ""
+
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: localhost
