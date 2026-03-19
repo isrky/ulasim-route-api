@@ -8,11 +8,11 @@ graphhopper:
 
   profiles:
     - name: foot
-    - name: car
+      custom_model_files: []
 
-  profiles_ch:
-    - profile: foot
-    - profile: car
+  ch:
+    profiles:
+      - profile: foot
 
   import.osm.ignored_highways: ""
 
