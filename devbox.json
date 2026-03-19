@@ -25,7 +25,13 @@
       "check": "pnpm check",
       "up": "docker compose up -d && redis-server --daemonize yes 2>/dev/null; echo 'Waiting for PostgreSQL...' && until docker compose exec -T postgres pg_isready -h localhost -U denizli -d denizli_ulasim 2>/dev/null; do sleep 2; done && pnpm check",
       "docker:up": "docker compose up -d",
-      "docker:down": "docker compose down"
+      "docker:down": "docker compose down",
+      "prod:build": "pnpm install --frozen-lockfile && pnpm build",
+      "prod:start": "NODE_ENV=production node --env-file=.env dist/index.js",
+      "prod:up": "docker compose up -d && redis-server --daemonize yes 2>/dev/null; echo 'Waiting for PostgreSQL...' && until docker compose exec -T postgres pg_isready -h localhost -U denizli -d denizli_ulasim 2>/dev/null; do sleep 2; done && pnpm install --frozen-lockfile && pnpm build && echo '\\n✅ Ready — run: devbox run prod:start'",
+      "prod:pm2": "pm2 start dist/index.js --name ulasim-api --node-args='--env-file=.env' --update-env || pm2 restart ulasim-api --update-env",
+      "prod:logs": "pm2 logs ulasim-api --lines 50",
+      "prod:stop": "pm2 stop ulasim-api"
     }
   }
 }
