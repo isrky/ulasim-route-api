@@ -24,12 +24,25 @@ services:
     ports:
       - "8989:8989"
     volumes:
-      - ghdata:/data
+      - ./data:/data
       - ./graphhopper-config.yml:/data/graphhopper-config.yml
     environment:
       JAVA_OPTS: "-Xmx2048m -Xms512m"
-    command: --url https://download.geofabrik.de/europe/turkey-latest.osm.pbf --config /data/graphhopper-config.yml
+    command: --config /data/graphhopper-config.yml
+
+  nominatim:
+    image: mediagis/nominatim:14
+    ports:
+      - "8080:8080"
+    environment:
+      PBF_PATH: /nominatim/osm/denizli.osm.pbf
+    volumes:
+      - nominatim-data:/var/lib/postgresql/14/main
+      - nominatim-flatnode:/nominatim/flatnode
+      - ./data/denizli.osm.pbf:/nominatim/osm/denizli.osm.pbf:ro
+    shm_size: 1g
 
 volumes:
   pgdata:
-  ghdata:
+  nominatim-data:
+  nominatim-flatnode:

@@ -13,6 +13,7 @@ import { healthRoutes } from './api/routes/health.js';
 import { routeRoutes } from './api/routes/route.js';
 import { stationRoutes } from './api/routes/stations.js';
 import { liveRoutes } from './api/routes/live.js';
+import { searchRoutes } from './api/routes/search.js';
 import { DataSyncService } from './services/data-sync.js';
 import { WalkingService } from './services/walking.js';
 
@@ -83,11 +84,11 @@ async function main(): Promise<void> {
 
   const walkingService = new WalkingService();
   const dataSync = new DataSyncService(fastify.redis, fastify.db, walkingService);
-
   await fastify.register(healthRoutes, { dataSync });
   await fastify.register(routeRoutes, { dataSync });
   await fastify.register(stationRoutes, { dataSync });
   await fastify.register(liveRoutes, { dataSync });
+  await fastify.register(searchRoutes);
 
   dataSync.initialize().catch((err) => {
     fastify.log.error({ error: String(err) }, 'Data sync initialization failed');

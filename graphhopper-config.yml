@@ -1,5 +1,5 @@
 graphhopper:
-  datareader.file: /data/turkey-latest.osm.pbf
+  datareader.file: /data/denizli.osm.pbf
 
   graph.location: /data/graph-cache
 
