@@ -30,19 +30,18 @@ services:
       JAVA_OPTS: "-Xmx2048m -Xms512m"
     command: --config /data/graphhopper-config.yml
 
-  nominatim:
-    image: mediagis/nominatim:14
+  photon:
+    image: komoot/photon:latest
     ports:
-      - "8080:8080"
-    environment:
-      PBF_PATH: /nominatim/osm/denizli.osm.pbf
+      - "2322:2322"
     volumes:
-      - nominatim-data:/var/lib/postgresql/14/main
-      - nominatim-flatnode:/nominatim/flatnode
-      - ./data/denizli.osm.pbf:/nominatim/osm/denizli.osm.pbf:ro
-    shm_size: 1g
+      - ./data/photon-data:/photon/photon_data
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -sf http://localhost:2322/api?q=test || exit 1" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
 volumes:
   pgdata:
-  nominatim-data:
-  nominatim-flatnode:
