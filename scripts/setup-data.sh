@@ -2,7 +2,7 @@
 set -e
 
 # Bounding box for Denizli metropolitan area
-BBOX="28.90,37.65,29.20,37.85"
+BBOX="28.50,37.20,29.50,38.20"
 DATA_DIR="$(pwd)/data"
 TURKEY_PBF="$DATA_DIR/turkey-latest.osm.pbf"
 DENIZLI_PBF="$DATA_DIR/denizli.osm.pbf"

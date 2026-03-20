@@ -3,10 +3,8 @@ graphhopper:
 
   graph.location: /data/graph-cache
 
-  # Limit import to Denizli metropolitan area only
-  datareader.bounding_box: 37.65,28.90,37.85,29.20
+  graph.encoded_values: foot_access, hike_rating, foot_priority, country, road_class, foot_road_access, mtb_rating, foot_average_speed
 
-  # NOTE: Only foot profile is needed — this is a public transit app, walking only!
   profiles:
     - name: foot
       custom_model_files: [foot.json]
