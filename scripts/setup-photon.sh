@@ -26,9 +26,9 @@ if [ ! -f "$TURKEY_PBF" ]; then
 fi
 
 if [ ! -f "$DENIZLI_PBF" ]; then
-  echo "Extracting Denizli bounding box ($BBOX) using stefanb/osmium-tool..."
-  docker run --rm -v "$DATA_DIR:/data" stefanb/osmium-tool \
-    osmium extract -b "$BBOX" "/data/turkey-latest.osm.pbf" -o "/data/denizli.osm.pbf" --overwrite
+  echo "Extracting Denizli bounding box ($BBOX) using iboates/osmium..."
+  docker run --rm -v "$DATA_DIR:/data" iboates/osmium:latest \
+    extract -b "$BBOX" "/data/turkey-latest.osm.pbf" -o "/data/denizli.osm.pbf" --overwrite
 fi
 
 echo "Step 1: Starting temporary Nominatim database to import OSM data..."
