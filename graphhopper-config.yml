@@ -6,13 +6,13 @@ graphhopper:
   # Limit import to Denizli metropolitan area only
   datareader.bounding_box: 37.65,28.90,37.85,29.20
 
+  # NOTE: Only foot profile is needed — this is a public transit app, walking only!
   profiles:
     - name: foot
-      custom_model_files: []
+      custom_model_files: [foot.json]
 
-  ch:
-    profiles:
-      - profile: foot
+  profiles_ch:
+    - profile: foot
 
   import.osm.ignored_highways: ""
 
