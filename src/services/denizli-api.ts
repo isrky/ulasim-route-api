@@ -11,20 +11,9 @@ import type {
   LiveBusData,
 } from '../types/denizli-api.js';
 
-const BROWSER_HEADERS: Record<string, string> = {
-  'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:148.0) Gecko/20100101 Firefox/148.0',
-  Accept: '*/*',
-  'Accept-Language': 'en-US,en;q=0.9',
-  'Content-Type': 'application/json; charset=utf-8',
-  'X-Requested-With': 'XMLHttpRequest',
-  'Sec-GPC': '1',
-  Connection: 'keep-alive',
-  Referer: 'https://ulasim.denizli.bel.tr/',
-  'Sec-Fetch-Dest': 'empty',
-  'Sec-Fetch-Mode': 'cors',
-  'Sec-Fetch-Site': 'same-origin',
-  'Cache-Control': 'no-cache',
-  Pragma: 'no-cache',
+const REQUEST_HEADERS: Record<string, string> = {
+  'User-Agent': 'ulasim-route-api (+https://github.com/isrky/ulasim-route-api)',
+  Accept: 'application/json',
 };
 
 export class DenizliApiClient {
@@ -108,7 +97,7 @@ export class DenizliApiClient {
 
         const response = await fetch(url, {
           method: 'GET',
-          headers: BROWSER_HEADERS,
+          headers: REQUEST_HEADERS,
           signal: controller.signal,
         });
 

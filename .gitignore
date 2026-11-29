@@ -19,5 +19,10 @@ Thumbs.db
 # IDE
 .idea
 .vscode
-dump.rdb
-dump.rdb
+
+# Local data, logs and API client collections
+*.rdb
+*.log
+*_logs.txt
+bruno/
+opencollection.yml
